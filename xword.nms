@@ -1,0 +1,114 @@
+@namespace xword
+    # manager class
+    #   Holds a queue/deque of puzzles
+    #   when someone tries to join a puzzle, check if someone is in the room first,
+    #      if there is someone in the room,
+    #          if the last person to join joined within the last minute, let them in
+    #          otherwise prompt them to ask if you want to let the new player join
+    #      if theyre not in the room, but their last action was within some time frame and they havent finished, deny the new player entry
+    #      if no one is in the room, load the puzzle
+    #   loading process:
+    #   check whether the current timestamp is past the threshold for a new puzzle (say monday/sunday morning at server reset)
+    #   if it is, add the correct number of weeks worth of time so the next reset is less than a week away: `cur += (cur - prev) / time_in_week * (time_in_week + 1)`
+    #       Then load the next puzzle from the queue.
+    #       Choose the smallest grid that it can fit on. Should have some prepared: 16x16, 15x15, 12x12, 9x9, 7x7, 5x5, 4x4
+    #       Clear all letters
+    #       For each row in the puzzle, for each cell in row, place netherite block for black squares, smooth stone for letter
+    #   otherwise check if the player has progress (in the case of coop, only the host player's progress is saved)
+
+    # grid class
+    #   - r x c grid of blocks defined by lower left corner (facing north: right = pos x, up = pos y)
+    #   each block in the grid should be scripted with an input guess method
+    #   ideally create these scripts as part of the constructor
+    #   The script will do different things based on what youre holding. See resource pack below
+    #   receive a list of clues and solution
+    #   be able to check the solution for correctness
+    #   highlight incorrect squares by printing the letters red
+    #   Each letter will be represented as a text display. Each text display should be uniquely tagged for convenient deletion/updating the text
+    #   show 
+    @class Grid
+        # contains the solution and metadata about the puzzle
+        xword::Puzzle puzzle
+        xword::State state
+        Int height
+        Int width
+        BlockVector3 topLeftCorner
+    @endclass
+
+    # deque class (remember that theres no polymorphism. This will just be a queue of puzzle instances) 
+    #   circular array of size 100.
+    #   enqueue: Add a puzzle to the end of the queue
+    #   dequeue: Remove 
+    #   this is a little unnecessary, can just use an array tbh
+
+    # State class
+    #   used for managing state and creating saves
+    @class State
+        xword::Row[] rows
+        Int id
+        xword::State deepCopy()
+    @endclass
+
+    # Row class
+    #   list of cells
+    @class Row
+        xword::Cell[] cells
+    @endclass
+
+    # Cell class
+    #   state of cell
+    @class Cell
+
+    @endclass
+    
+    # Puzzle class
+    #   r x c grid of solution letters and black squares (consider other features: circled squares -- can be stored in a separate metadata)
+    #   stored as a list of rows.
+    #   across clues, down clues as lists of strings
+    #   list of numbers and their coords
+    @class Puzzle
+        Int id
+        Int height
+        Int width
+        xword::PuzzleRow[] rows
+        Clue[] acrossClues
+        Clue[] downClues
+        Int[] across
+        String author
+    @endclass
+
+    @class Clue
+        String clue
+        Int answerLength
+        BlockVector2 answerLoc
+    @endclass
+
+    # PuzzleRow class
+    #   wrapper to hold a list of cell classes for one row
+    @class PuzzleRow
+        xword::PuzzleCell[] cells
+    @endclass
+
+    # PuzzleCell class
+    #   The data held in a puzzle cell (static)
+    #   black square? if so ignore all other attributes
+    #   across clue number
+    #   down clue number -- if == to across clue number than it is where numbers should be placed
+    @class PuzzleCell
+        # the correct letter to place. Could add rebus later, but for now only single character. # symbol == black square
+        String value
+        # index of the corresponding across clue
+        Int acrossIdx
+        # index of the corresponding down clue
+        Int downIdx
+    @endclass
+@endnamespace
+
+# make a resource pack - fake checkpoint to allow you to auto apply the resource pack
+# down arrow and right arrow (hopper, arrow): when you click while holding one of these it will fill the squares down and across respectively
+# eraser (cherry button): removes a single square
+# pencil (stone spear): inputs a single square
+# right and down eraser arrow (arrow of regeneration, pointed dripstone): Removes all squares across/down resp. that aren't part of completed down/across answers on the opposite axis
+
+# python script that generates the code to add a puzzle to the queue.
+# given an ipuz file, generate a script that imports the Puzzle
