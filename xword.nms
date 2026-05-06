@@ -39,7 +39,7 @@
     #   circular array of size 100.
     #   enqueue: Add a puzzle to the end of the queue
     #   dequeue: Remove 
-    #   this is a little unnecessary, can just use an array tbh
+    #   this is a little unnecessary
 
     # State class
     #   used for managing state and creating saves
